@@ -15,12 +15,13 @@ jobs:
     name: Check Docker build
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v5
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Build without publishing
+      - name: Build without pushing
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -28,12 +29,9 @@ jobs:
           push: false
 
   publish:
-    name: Build and push to GHCR
+    name: Build and push to Alibaba Cloud ACR
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
 
     steps:
       - uses: actions/checkout@v5
@@ -42,21 +40,21 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GHCR
+      - name: Log in to Alibaba Cloud ACR
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ${{ vars.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
 
-      - name: Set image name and tag
+      - name: Generate image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ vars.ACR_IMAGE }}
           tags: type=sha,format=long
 
-      - name: Build and push
+      - name: Build and push multi-architecture image
         uses: docker/build-push-action@v6
         with:
           context: .
